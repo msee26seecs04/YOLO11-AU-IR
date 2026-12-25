@@ -61,7 +61,7 @@ python main.py predict --model ./weights.pt --source <your_infrared_image_path> 
 
 ## CS877 Project Deliverable 3
 
-The final report, manuscript plan, experiment CSVs, provenance notes, and table/figure regeneration script are in [`deliverable3/`](deliverable3/). See [`deliverable3/README.md`](deliverable3/README.md) for CSV definitions and result limitations. To regenerate the report artifacts without retraining or modifying prior runs:
+The final report, manuscript plan, experiment CSVs, provenance notes, and table/figure regeneration script are in [`deliverable3/`](deliverable3/). See [`deliverable3/README.md`](deliverable3/README.md) for CSV definitions and result limitations. The original MT-ATFL and FA-DML Colab training records are extracted under [`original_results/`](original_results/) and are also attached to the [d3-final release](https://github.com/msee26seecs04/YOLO11-AU-IR/releases/tag/d3-final). These supplied records are included as-is; no models were retrained.
 
 ```bash
 python -m venv .venv
@@ -84,7 +84,7 @@ Code revisions used for the submitted novelty experiments:
 | Deliverable packaging base | `deliverable-3` | `62876e1b31f1044add03fdb0598dfbca164dbd89` |
 | Submitted artifact source | `d3-data` | `88ef2d70abf41a27e12ebe0e842fbec4b00ea699` |
 
-The project deliverable is maintained on `deliverable-3`; the `main` and `atfl-novelty` branches are preserved independently. The `d3-final` release tag identifies the packaged deliverable revision.
+The project deliverable is maintained on `deliverable-3`; the `main` and `atfl-novelty` branches are preserved independently. The existing `d3-final` release tag remains unchanged; the original Colab archive is attached to that release.
 
 ---
 
