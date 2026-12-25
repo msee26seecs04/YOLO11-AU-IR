@@ -4,6 +4,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from ultralytics.utils import LOGGER
 from ultralytics.utils.metrics import OKS_SIGMA
 from ultralytics.utils.ops import crop_mask, xywh2xyxy, xyxy2xywh
 from ultralytics.utils.tal import RotatedTaskAlignedAssigner, TaskAlignedAssigner, dist2bbox, dist2rbox, make_anchors
@@ -19,6 +20,7 @@ class AdaptiveThresholdFocalLoss(nn.Module):
         self.loss_fcn = loss_fcn  # must be nn.BCEWithLogitsLoss()
         self.gamma = gamma
         self.alpha = alpha
+        self.running_avg = 0.5
         # self.reduction = loss_fcn.reduction
         # self.loss_fcn.reduction = 'none'  # required to apply FL to each element
  
@@ -28,14 +30,18 @@ class AdaptiveThresholdFocalLoss(nn.Module):
         p_t = true * pred_prob + (1 - true) * (1 - pred_prob)  
         p_t = torch.Tensor(p_t)  
         mean_pt = p_t.mean()
+        if torch.is_grad_enabled():
+            self.running_avg = 0.95 * self.running_avg + 0.05 * mean_pt.detach().item()
+            LOGGER.info(f"ATFL adaptive threshold: {min(max(self.running_avg, 0.3), 0.7):.4f}")
+        threshold = min(max(self.running_avg, 0.3), 0.7)
         p_t_list = []
         p_t_list.append(mean_pt)
         p_t_old = sum(p_t_list) / len(p_t_list)
         p_t_new = 0.05 * p_t_old + 0.95 * mean_pt
         # gamma =2
         gamma = -torch.log(p_t_new)
-        p_t_high = torch.where(p_t > 0.5, (1.000001 - p_t) ** gamma, torch.zeros_like(p_t))
-        p_t_low = torch.where(p_t <= 0.5, (1.5 - p_t) ** (-torch.log(p_t)), torch.zeros_like(p_t))  
+        p_t_high = torch.where(p_t > threshold, (1.000001 - p_t) ** gamma, torch.zeros_like(p_t))
+        p_t_low = torch.where(p_t <= threshold, (1.5 - p_t) ** (-torch.log(p_t)), torch.zeros_like(p_t))
         modulating_factor = p_t_high + p_t_low
         loss *= modulating_factor
         # if self.reduction == 'mean':
@@ -388,20 +394,11 @@ class v8SegmentationLoss(v8DetectionLoss):
         return loss.sum() * batch_size, loss.detach()  # loss(box, cls, dfl)
 
     @staticmethod
-    def single_mask_loss_bce(
-        gt_mask: torch.Tensor, pred: torch.Tensor, proto: torch.Tensor, xyxy: torch.Tensor, area: torch.Tensor
-    ) -> torch.Tensor:
-        """Compute the original BCE-only instance segmentation loss as a baseline."""
-        pred_mask = torch.einsum("in,nhw->ihw", pred, proto)
-        loss = F.binary_cross_entropy_with_logits(pred_mask, gt_mask, reduction="none")
-        return (crop_mask(loss, xyxy).mean(dim=(1, 2)) / area).sum()
-
-    @staticmethod
     def single_mask_loss(
         gt_mask: torch.Tensor, pred: torch.Tensor, proto: torch.Tensor, xyxy: torch.Tensor, area: torch.Tensor
     ) -> torch.Tensor:
         """
-        Compute the foreground-adaptive Dice mask loss for a single image.
+        Compute the instance segmentation loss for a single image.
 
         Args:
             gt_mask (torch.Tensor): Ground truth mask of shape (n, H, W), where n is the number of objects.
@@ -418,24 +415,8 @@ class v8SegmentationLoss(v8DetectionLoss):
             predicted masks from the prototype masks and predicted mask coefficients.
         """
         pred_mask = torch.einsum("in,nhw->ihw", pred, proto)  # (n, 32) @ (32, 80, 80) -> (n, 80, 80)
-        bce_loss = crop_mask(
-            F.binary_cross_entropy_with_logits(pred_mask, gt_mask, reduction="none"), xyxy
-        ).mean(dim=(1, 2)) / area.float().clamp_min(1e-6)
-
-        pred_probs_crop = crop_mask(pred_mask.float().sigmoid(), xyxy)
-        gt_mask_crop = crop_mask(gt_mask.float(), xyxy)
-        crop_pixels = crop_mask(torch.ones_like(gt_mask, dtype=torch.float32), xyxy).sum(dim=(1, 2))
-        foreground_pixels = gt_mask_crop.sum(dim=(1, 2))
-        foreground_ratio = foreground_pixels / (crop_pixels + 1e-6)
-        alpha = torch.clamp(1.0 - foreground_ratio, 0.2, 0.8).detach()
-
-        intersection = (pred_probs_crop * gt_mask_crop).sum(dim=(1, 2))
-        dice_loss = 1.0 - (2.0 * intersection + 1e-6) / (
-            pred_probs_crop.sum(dim=(1, 2)) + foreground_pixels + 1e-6
-        )
-        mask_loss = (1.0 - alpha) * bce_loss.float() + alpha * dice_loss
-        mask_loss = torch.where(foreground_pixels > 0, mask_loss, bce_loss.float())
-        return mask_loss.sum()
+        loss = F.binary_cross_entropy_with_logits(pred_mask, gt_mask, reduction="none")
+        return (crop_mask(loss, xyxy).mean(dim=(1, 2)) / area).sum()
 
     def calculate_segmentation_loss(
         self,
