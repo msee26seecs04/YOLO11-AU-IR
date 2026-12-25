@@ -420,14 +420,14 @@ class v8SegmentationLoss(v8DetectionLoss):
         pred_mask = torch.einsum("in,nhw->ihw", pred, proto)  # (n, 32) @ (32, 80, 80) -> (n, 80, 80)
         bce_loss = crop_mask(
             F.binary_cross_entropy_with_logits(pred_mask, gt_mask, reduction="none"), xyxy
-        ).mean(dim=(1, 2)) / area
+        ).mean(dim=(1, 2)) / area.float().clamp_min(1e-6)
 
         pred_probs_crop = crop_mask(pred_mask.float().sigmoid(), xyxy)
         gt_mask_crop = crop_mask(gt_mask.float(), xyxy)
         crop_pixels = crop_mask(torch.ones_like(gt_mask, dtype=torch.float32), xyxy).sum(dim=(1, 2))
         foreground_pixels = gt_mask_crop.sum(dim=(1, 2))
         foreground_ratio = foreground_pixels / (crop_pixels + 1e-6)
-        alpha = torch.clamp(1.0 - foreground_ratio, 0.2, 0.8)
+        alpha = torch.clamp(1.0 - foreground_ratio, 0.2, 0.8).detach()
 
         intersection = (pred_probs_crop * gt_mask_crop).sum(dim=(1, 2))
         dice_loss = 1.0 - (2.0 * intersection + 1e-6) / (
