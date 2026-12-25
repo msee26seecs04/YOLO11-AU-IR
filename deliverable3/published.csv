@@ -1,0 +1,5 @@
+method,precision,recall,map50,map5095,parameters,gflops,fps
+YOLO11-AU-IR,96.7,97.0,97.7,75.2,2139591,9,59.8
+YOLO11n-seg,95.6,88.8,96.0,70.8,2835153,10.2,63.91
+YOLO-mamba-seg,95.0,89.7,94.5,70.4,6237585,17.5,53.05
+YOLOv8n-seg,95.2,92.1,96.2,72.1,3258649,12,69.65

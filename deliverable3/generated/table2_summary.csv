@@ -1,0 +1,6 @@
+,box_precision,box_precision,box_recall,box_recall,box_map50,box_map50,box_map5095,box_map5095,mask_precision,mask_precision,mask_recall,mask_recall,mask_map50,mask_map50,mask_map5095,mask_map5095
+,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std
+method,,,,,,,,,,,,,,,,
+Previous reproduction,94.7333,1.6862,89.2000,4.5530,96.7333,0.2082,72.4333,1.0116,,,,,,,,
+MT-ATFL,93.4800,2.7399,92.5667,2.5908,96.7267,0.6793,72.9400,1.2992,94.0167,3.6664,92.3000,3.0389,96.1467,0.9799,56.0400,0.9644
+FA-DML,92.9000,4.2523,91.6600,2.6450,96.0633,0.5001,73.2667,1.5968,92.9000,4.2523,91.6600,2.6450,96.0633,0.5001,56.2700,0.4603

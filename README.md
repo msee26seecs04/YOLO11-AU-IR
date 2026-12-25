@@ -59,6 +59,35 @@ python main.py predict --model ./weights.pt --source <your_infrared_image_path> 
 
 ---
 
+## CS877 Project Deliverable 3
+
+The final report, manuscript plan, experiment CSVs, provenance notes, and table/figure regeneration script are in [`deliverable3/`](deliverable3/). See [`deliverable3/README.md`](deliverable3/README.md) for CSV definitions and result limitations. To regenerate the report artifacts without retraining or modifying prior runs:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r deliverable3/requirements.txt
+cd deliverable3
+python regenerate.py
+```
+
+The script reads the supplied CSVs and writes Tables 1–5 and Figures 1–2 under `deliverable3/generated/`. Run it from any directory; output paths are relative to the script. `export_originals.py` is a separate, optional Google Colab/Drive utility to export existing run evidence; it does not train models or overwrite checkpoints.
+
+The submitted experimental settings for MT-ATFL and FA-DML are 100 epochs, batch size 16, image size 640, SGD, 2 workers, deterministic mode, `close_mosaic=0`, seeds 1–3, with best checkpoints evaluated on the validation split. The CSV README documents data provenance and limitations: reported values include transcribed/rounded evaluation data rather than full-precision original exports; the previous-reproduction seed labels are unverified, historical baseline mask results are missing, and no held-out test results or weight-change stability endpoint are claimed. Do not interpret these data as evidence beyond what is recorded.
+
+Code revisions used for the submitted novelty experiments:
+
+| Purpose | Branch | Commit |
+| --- | --- | --- |
+| FA-DML | `main` | `62876e1b31f1044add03fdb0598dfbca164dbd89` |
+| Moving-threshold ATFL | `atfl-novelty` | `27969cba203ae1668fd68f90429ff20f53fe1d66` |
+| Deliverable packaging base | `deliverable-3` | `62876e1b31f1044add03fdb0598dfbca164dbd89` |
+| Submitted artifact source | `d3-data` | `88ef2d70abf41a27e12ebe0e842fbec4b00ea699` |
+
+The project deliverable is maintained on `deliverable-3`; the `main` and `atfl-novelty` branches are preserved independently. The `d3-final` release tag identifies the packaged deliverable revision.
+
+---
+
 ## 📊 Dataset: AUVD-Seg300
 
 **Model overview**  

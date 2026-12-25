@@ -1,0 +1,7 @@
+method,seed,parameters,gflops,preprocess_ms,inference_ms,postprocess_ms,fps
+MT-ATFL,1,2139591,9,5.8,8.0,3.3,58.47
+MT-ATFL,2,2139591,9,4.5,5.8,2.2,79.92
+MT-ATFL,3,2139591,9,4.0,5.6,2.2,84.73
+FA-DML,1,2139591,9,4.3,10.2,3.9,54.12
+FA-DML,2,2139591,9,5.3,6.2,2.3,72.23
+FA-DML,3,2139591,9,7.3,8.5,4.2,50.07

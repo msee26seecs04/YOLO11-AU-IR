@@ -1,0 +1,4 @@
+method,parameters,gflops,inference_ms_mean,inference_ms_sd,fps_mean,fps_sd,gpu
+MT-ATFL,2139591,9,6.4667,1.3317,74.3733,13.9811,Tesla T4
+FA-DML,2139591,9,8.3000,2.0075,58.8067,11.8000,Tesla T4
+Published YOLO11-AU-IR,2139591,9,,,59.8000,0.7400,RTX 3090
