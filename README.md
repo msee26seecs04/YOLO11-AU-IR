@@ -1,313 +1,60 @@
-<a id="top"></a>
+# CS877 Deliverable 3: report data and regeneration
 
-# Language · 语言
-[English](#english-version) | [中文](#中文版)
+Student: Abdullah Jhatial (32404)
+Repository: https://github.com/msee26seecs04/YOLO11-AU-IR
 
----
+The PDF in this folder is the final journal-style coursework report. The separate manuscript plan is also included. The data files below are transcriptions of the student's Colab evaluation logs (percentage units), historical reproduction records, and published comparison values. They are not original full-precision Colab exports or per-epoch training histories. The original files must be supplied separately by the student using export_originals.py. Historical reproduction seed numbers are nominal and not independently verified. Missing mask data are blank, not zero. The experiments use the validation split (60 images); no held-out test results are asserted. Sample standard deviation (ddof=1) is used. Small differences of 0.01 percentage point from original logs can result from rounding. Class-specific numbers were printed to three decimal places before conversion to percentages.
 
-<a id="english-version"></a>
+## Source files
 
-# Detecting Infrared UAVs on Edge Devices through Lightweight Instance Segmentation (YOLO11-AU-IR)
+- seed_metrics.csv: individual overall Box/Mask precision, recall, AP50 and AP50-95 by method and seed (9 rows).
+- class_metrics.csv: per-class Box and Mask AP50-95 for Large, Normal, Tiny UAVs, three seeds per novelty (18 rows).
+- runtime.csv: fused parameters, GFLOPs, preprocessing/inference/postprocessing ms per image and reported FPS (6 rows).
+- published.csv: published same-benchmark comparators from Chen et al., PLOS ONE (2025), Table 5, DOI 10.1371/journal.pone.0330074. Published AP type is not explicit. Published FPS SD for YOLO11-AU-IR (0.74) is recorded in the script; GPU RTX 3090. No published inference-only latency is entered.
 
-[![DOI](https://img.shields.io/badge/DOI-10.1371/journal.pone.0330074-blue.svg)](https://doi.org/10.1371/journal.pone.0330074)
+## Regenerate every table and figure
 
-**YOLO11-AU-IR** targets **small, low-contrast** infrared UAVs with **real-time, robust segmentation on edge devices**.  
-Compared with box-only detectors, it **directly predicts pixel-level instance masks**, preserving UAV contours more faithfully (Chen et al., 2025).
+From this directory:
 
----
-
-## 💡 Why it matters
-- **Low contrast & high noise**: complex thermal backgrounds and blurry edges.
-- **Tiny targets**: very few pixels; boxes easily include large background areas.
-- **Diverse scenes**: sky/city/sea backgrounds prone to false alarms.
-- **Edge constraints**: limited compute/memory; the network must be *light*.
-
-**YOLO11-AU-IR** improves small-object separability via **lightweight instance segmentation**, while remaining deployable on embedded hardware.
-
----
-
-## ✨ Key contributions
-1. **Small-object instance segmentation** for low-contrast IR UAVs with stronger boundary expression.
-2. **Edge-friendly**: fewer params, lower memory; fits Jetson-class devices.
-3. **AUVD-Seg300 dataset**: 300 IR images with **pixel-accurate** masks.
-4. **Reproducible pipeline**: open-source code, weights, and YOLO-style polygon mask format.
-
----
-
-## 🚀 Quick Start
-
-### 1) Clone
 ```bash
-git clone https://github.com/chen-yuzhi/YOLO11-AU-IR.git
-cd YOLO11-AU-IR
+python -m pip install -r requirements.txt
+python regenerate.py
 ```
 
-### 2) Install
-```bash
-pip install -r requirements.txt
+| Report item | Output under generated/ | Input |
+| --- | --- | --- |
+| Table 1 - Individual validation results | table1_seeds.csv | seed_metrics.csv |
+| Table 2 - Mean and sample SD | table2_summary.csv | seed_metrics.csv |
+| Table 3 - Published comparisons | table3_published.csv | published.csv |
+| Table 4 - Complexity and validation speed | table4_cost.csv | runtime.csv, published.csv and the cited published FPS SD |
+| Table 5 - Per-class mean and SD | table5_subgroups.csv | class_metrics.csv |
+| Fig 1 - Validation AP with SD error bars | fig1_accuracy.png | seed_metrics.csv |
+| Fig 2 - UAV class AP50-95 with SD error bars | fig2_subgroups.png | class_metrics.csv |
+
+Tables are exported in machine-readable form; PDF tables use the same values with rounded formatting and different row/column arrangement where appropriate. Figures use percentage axes. Do not substitute missing values or claim statistical significance.
+
+## Experiment provenance
+
+| Method | Code revision | Run folders for actual seeds 1, 2, 3 |
+| --- | --- | --- |
+| MT-ATFL | atfl-novelty / 27969cba203ae1668fd68f90429ff20f53fe1d66 | MT_ATFL_seed12, MT_ATFL_seed2, MT_ATFL_seed3 |
+| FA-DML | main / reported 62876e1 (verify exact full hash) | FA_DML_seed13, FA_DML_seed2, FA_DML_seed3 |
+| Previous reproduction | not verified | nominal seeds only; no paired causal inference |
+
+Both novelties: 100 epochs, batch 16, imgsz 640, SGD, workers 2, deterministic=True, close_mosaic=0, explicit seeds 1-3. Best checkpoints evaluated on validation. Failed/incomplete runs excluded. Dataset source MyDrive/Data_ai_1/AUVD. No measured ATFL weight-change stability endpoint is available; threshold logging alone does not prove stability. Historical baseline mask results and controlled baseline seed verification remain missing.
+
+## Export original evidence (Colab)
+
+Mount Drive and upload export_originals.py to /content. Run:
+
+```python
+from google.colab import drive
+drive.mount('/content/drive')
+%run /content/export_originals.py
 ```
 
-### 3) Train
-```bash
-python main.py train
-```
+Download the resulting d3_originals_* folder (zip it first if needed) from Data_ai_1 in Drive, review for private data, and add it under originals/ in the repository. This export does not modify training runs. Review that both final evaluation CSVs are included; the exporter uses filename patterns, so check for differently named files. No model retraining is required for packaging. The export includes checkpoint hashes, not model weights. Add the historical baseline's original records if available.
 
-### 4) Inference
-```bash
-python main.py predict --model ./weights.pt --source <your_infrared_image_path> --save
-```
+## Release instructions for Copilot
 
----
-
-## 📊 Dataset: AUVD-Seg300
-
-**Model overview**  
-![Fig3](https://journals.plos.org/plosone/article/figure/image?size=large&id=10.1371/journal.pone.0330074.g003)  
-**multi-scale features** and **mask prediction** → use **polygon masks** rather than boxes only.
-
-**AUVD-Seg300 samples & masks**  
-![Fig2](https://journals.plos.org/plosone/article/figure/image?size=large&id=10.1371/journal.pone.0330074.g002)  
-low contrast & diverse scenes; masks capture details (e.g., rotors/arms) missed by boxes.
-
-**Directory structure**
-```
-AUVD-Seg300/
-├── train/
-│   ├── images/
-│   └── labels/
-├── val/
-│   ├── images/
-│   └── labels/
-└── test/
-    ├── images/
-    └── labels/
-```
-
-**YOLO polygon segmentation format**
-- One instance per line:  
-  `class_id x1 y1 x2 y2 x3 y3 ...` (coordinates normalized to 0–1)
-- Example:
-```text
-0 0.421 0.318 0.447 0.319 0.455 0.336 0.430 0.339
-```
-
-**Download**
-- 📥 Dataset archive: [AUVD-seg300.zip](https://1drv.ms/u/c/122bc9074aad62f0/ESP63poaAWhMjgQ7IuQjueIBkUIB8rXUeSY51fdJphfZcg?e=9NzObS)
-
-**Start training**
-```bash
-python main.py train --data AUVD-Seg300
-```
-
----
-
-## 🧠 Method overview
-- **From boxes to masks**: shape cues (arms/fuselage) reduce background interference.
-- **Small-object friendly**: multi-scale & proper strides keep tiny UAVs resolvable.
-- **Edge-first**: low params/memory/compute → embedded-friendly.
-
----
-
-## 📈 Results & interpretation
-
-**Qualitative comparisons**  
-![Fig6](https://journals.plos.org/plosone/article/figure/image?size=large&id=10.1371/journal.pone.0330074.g006)  
-Adheres closely to UAV boundaries under low contrast; alternatives are looser or miss detections.
-
-**Accuracy–efficiency trade-offs**  
-![Fig7](https://journals.plos.org/plosone/article/figure/image?size=large&id=10.1371/journal.pone.0330074.g007)  
-Higher-quality masks at lower compute → suitable for **edge real-time**.
-
-**Confusion matrix**  
-![Fig9](https://journals.plos.org/plosone/article/figure/image?size=large&id=10.1371/journal.pone.0330074.g009)  
-Strong main diagonal → robust UAV/background discrimination.
-
-**Jetson TX2 tests**  
-![Fig13](https://journals.plos.org/plosone/article/figure/image?size=large&id=10.1371/journal.pone.0330074.g013)  
-Demonstrates **edge-side usability** and throughput.
-
----
-
-## 🎯 Pretrained weights
-- 📥 `weights.pt`: [Download](https://1drv.ms/u/c/122bc9074aad62f0/Edcnsy8x6BtBvrgPTmhMU6MBefCN0GpbcLXUQP0cNqFnGQ?e=Ans5O6)
-
----
-
-## ⚠️ Limitations & future directions
-- Extremely tiny targets.
-- Sensor/background domain gaps.
-- Heavy night-time humidity noise.
-
----
-
-## 📌 Citation
-```bibtex
-@article{chen2025yolo11auir,
-  title     = {Detecting infrared UAVs on edge devices through lightweight instance segmentation},
-  author    = {Chen, Yuzhi and Sun, Haoyue and Tian, Liang and Yang, Ye and Wang, Shenyang and Wang, Tianyou},
-  journal   = {PLOS ONE},
-  volume    = {20},
-  number    = {8},
-  pages     = {e0330074},
-  year      = {2025},
-  doi       = {10.1371/journal.pone.0330074}
-}
-```
-
----
-
-**[中文 →](#中文版) · [↑ Back to top](#top)**
-
----
-
-<a id="中文版"></a>
-
-# 基于轻量级实例分割的红外无人机边端检测（YOLO11-AU-IR）
-
-[![DOI](https://img.shields.io/badge/DOI-10.1371/journal.pone.0330074-blue.svg)](https://doi.org/10.1371/journal.pone.0330074)
-
-**YOLO11-AU-IR** 面向**小尺寸、低对比度**红外无人机目标，追求**边端设备**上的实时可用与鲁棒分割。相比仅检测框的方法，**直接预测像素级实例掩膜（掩码）**，更好保留无人机轮廓细节（Chen 等, 2025）。
-
----
-
-## 💡 为什么重要
-- **对比度低、噪声高**：热辐射背景复杂，边缘模糊。
-- **目标极小**：像素占比极低，检测框易包含大量背景。
-- **场景多变**：天空/城市/海面等背景易产生误检。
-- **端侧受限**：算力与内存有限，网络必须够“轻”。
-
-**YOLO11-AU-IR** 以**轻量实例分割**提升小目标可分性，并兼顾端侧部署效率。
-
----
-
-## ✨ 主要贡献
-1. **面向小目标的实例分割**：对低对比度 IR UAV 具有更强边界表达。
-2. **边端友好**：参数更少、显存占用低，适配 Jetson 等嵌入式设备。
-3. **AUVD-Seg300 数据集**：300 张红外图像，**逐像素**精细标注。
-4. **可复现管线**：开源代码、权重与 YOLO 风格分割标注格式。
-
----
-
-## 🚀 快速开始
-
-### 1）克隆
-```bash
-git clone https://github.com/chen-yuzhi/YOLO11-AU-IR.git
-cd YOLO11-AU-IR
-```
-
-### 2）安装
-```bash
-pip install -r requirements.txt
-```
-
-### 3）训练
-```bash
-python main.py train
-```
-
-### 4）推理
-```bash
-python main.py predict --model ./weights.pt --source <你的红外图像路径> --save
-```
-
----
-
-## 📊 数据集：AUVD-Seg300
-
-**模型总览**  
-![图3](https://journals.plos.org/plosone/article/figure/image?size=large&id=10.1371/journal.pone.0330074.g003)  
-强调**多尺度特征**与**掩膜预测**，因此数据使用**多边形掩膜**而非仅框。
-
-**AUVD-Seg300 样例与掩膜**  
-![图2](https://journals.plos.org/plosone/article/figure/image?size=large&id=10.1371/journal.pone.0330074.g002)  
-低对比度、多场景；掩膜揭示了仅框方法易忽略的细节（如旋翼/机臂）。
-
-**目录结构**
-```
-AUVD-Seg300/
-├── train/
-│   ├── images/
-│   └── labels/
-├── val/
-│   ├── images/
-│   └── labels/
-└── test/
-    ├── images/
-    └── labels/
-```
-
-**YOLO 分割标注格式（多边形）**
-- 每行一个实例：  
-  `class_id x1 y1 x2 y2 x3 y3 ...`（坐标归一化到 0–1）
-- 示例：
-```text
-0 0.421 0.318 0.447 0.319 0.455 0.336 0.430 0.339
-```
-
-**下载**
-- 📥 数据集压缩包：[AUVD-seg300.zip](https://1drv.ms/u/c/122bc9074aad62f0/ESP63poaAWhMjgQ7IuQjueIBkUIB8rXUeSY51fdJphfZcg?e=9NzObS)
-
-**开始训练**
-```bash
-python main.py train --data AUVD-Seg300
-```
-
----
-
-## 🧠 方法概述
-- **从框到掩膜**：用**实例掩膜**保留形状线索（机臂/机身等），降低背景干扰。
-- **小目标友好**：多尺度与合适步长保持微小 UAV 的可分辨性。
-- **端侧优先**：参数/显存/算力占用更低，利于嵌入式部署。
-
----
-
-## 📈 结果与解读
-
-**可视化对比**  
-![图6](https://journals.plos.org/plosone/article/figure/image?size=large&id=10.1371/journal.pone.0330074.g006)  
-在低对比度下仍能较好贴合 UAV 边界；相比之下，其他方法边界更松或漏检。
-
-**精度与效率权衡**  
-![图7](https://journals.plos.org/plosone/article/figure/image?size=large&id=10.1371/journal.pone.0330074.g007)  
-在较低算力下获得更高质量掩膜，适配**边端实时**。
-
-**混淆矩阵**  
-![图9](https://journals.plos.org/plosone/article/figure/image?size=large&id=10.1371/journal.pone.0330074.g009)  
-主对角线明显，说明对 UAV 与背景的区分更稳健。
-
-**Jetson TX2 测试**  
-![图13](https://journals.plos.org/plosone/article/figure/image?size=large&id=10.1371/journal.pone.0330074.g013)  
-证明在嵌入式设备上的**端侧可用性**与吞吐表现。
-
----
-
-## 🎯 预训练权重
-- 📥 `weights.pt`：[下载链接](https://1drv.ms/u/c/122bc9074aad62f0/Edcnsy8x6BtBvrgPTmhMU6MBefCN0GpbcLXUQP0cNqFnGQ?e=Ans5O6)
-
----
-
-## ⚠️ 已知局限与改进方向
-- 极小目标仍困难。
-- 不同红外传感器/背景的域差。
-- 高湿度夜间噪声更重。
-
----
-
-## 📌 引用
-```bibtex
-@article{chen2025yolo11auir,
-  title     = {Detecting infrared UAVs on edge devices through lightweight instance segmentation},
-  author    = {Chen, Yuzhi and Sun, Haoyue and Tian, Liang and Yang, Ye and Wang, Shenyang and Wang, Tianyou},
-  journal   = {PLOS ONE},
-  volume    = {20},
-  number    = {8},
-  pages     = {e0330074},
-  year      = {2025},
-  doi       = {10.1371/journal.pone.0330074}
-}
-```
-
----
-
-**[English →](#english-version) · [↑ 返回顶部](#top)**
+Keep main and atfl-novelty unchanged. Create deliverable-3 from a clean branch, add this directory as deliverable3/ and the original evidence under deliverable3/originals/. In the repository README, document the above commands with the correct working directory and the exact code revisions. Run the generator and compare all outputs with the PDF. Push deliverable-3. Verify whether d3-final already exists; create an annotated d3-final tag on the final commit only if it does not exist, then publish a GitHub release using that tag. Do not force-push or replace a tag. If publishing is unavailable, report the branch and commit and let the owner publish manually. Do not present historical baseline or missing evidence as verified.
